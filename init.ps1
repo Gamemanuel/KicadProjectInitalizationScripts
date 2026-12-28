@@ -118,6 +118,11 @@ def run_easyeda2kicad_from_file(input_file, output_dir="./lib/lcsc", python_exec
 
     os.makedirs(os.path.dirname(output_dir) or ".", exist_ok=True)
 
+    # hardware/ is the KiCad project folder, which KiCad calls ${KIPRJMOD}
+    project_dir = os.path.dirname(os.path.abspath(__file__))
+    output_path = os.path.abspath(output_dir)
+    in_project = output_path.startswith(project_dir + os.sep)
+
     failed = []
     for idx, lcsc_id in enumerate(lcsc_ids, start=1):
         cmd = [
@@ -125,13 +130,15 @@ def run_easyeda2kicad_from_file(input_file, output_dir="./lib/lcsc", python_exec
             "-m", "easyeda2kicad",
             "--full",
             f"--lcsc_id={lcsc_id}",
-            f"--output={output_dir}",
+            f"--output={output_path}",
         ]
+        if in_project:
+            cmd.append("--project-relative")  # portable 3D model paths
         if force:
             cmd.append("--overwrite")
         print(f"[{idx}/{len(lcsc_ids)}] Running: {' '.join(cmd)}")
         try:
-            subprocess.run(cmd, check=True)
+            subprocess.run(cmd, check=True, cwd=project_dir)
         except subprocess.CalledProcessError as e:
             print(f"❌ Error processing {lcsc_id}: {e}")
             failed.append(lcsc_id)
